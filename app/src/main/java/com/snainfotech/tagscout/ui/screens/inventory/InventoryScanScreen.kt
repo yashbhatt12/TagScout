@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snainfotech.tagscout.ui.components.AntennaSlider
@@ -190,36 +192,35 @@ private fun LoadedFileContent(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
 
-        // File info bar
+        // File info bar — one line, so the item table gets the screen.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color.White)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "📁 ${state.uploadedFilename}",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = DarkText
-                )
-                Text(
-                    text = "${state.expectedItems} expected items",
-                    fontSize = 11.sp,
-                    color = MediumGray
-                )
-            }
-            OutlinedButton(
+            Text(
+                text = state.uploadedFilename,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = DarkText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "${state.expectedItems} items",
+                fontSize = 11.sp,
+                color = MediumGray
+            )
+            TextButton(
                 onClick = onLoadFileClick,
                 enabled = !state.isScanning
             ) {
                 Text("Change", fontSize = 12.sp)
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
 
         // Shared tab row
         ScanTabRow(

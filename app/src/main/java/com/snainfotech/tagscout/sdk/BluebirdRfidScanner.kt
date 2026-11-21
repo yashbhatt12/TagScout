@@ -235,18 +235,39 @@ class BluebirdRfidScanner(private val context: Context) : RfidScanner {
         }
     }
 
+    /**
+     * Drops the PC (Protocol Control) word the sled prepends to the EPC.
+     *
+     * The sled reports PC + EPC as one string, e.g. "3000E280691500005023A34585D1"
+     * for the 24-character EPC "E280691500005023A34585D1". Everything else in
+     * TagScout uses the bare EPC — Excel files, enrollment, the door reader — so
+     * the sled has to agree with them or nothing matches.
+     *
+     * The PC's top five bits hold the EPC's length in 16-bit words, so the prefix
+     * can be identified rather than guessed: strip it only when that length
+     * matches exactly what follows. That leaves a bare EPC alone, including an
+     * SGTIN-96, which also begins with "30".
+     */
+    private fun stripPcWord(raw: String): String {
+        if (raw.length <= 4) return raw
+        val pc = raw.take(4).toIntOrNull(16) ?: return raw
+        val words = pc shr 11
+        return if (words > 0 && words * 4 == raw.length - 4) raw.substring(4) else raw
+    }
+
     // Parses the vendor's tag-data string format, e.g. "3004A1B2...;rssi:-54.8"
     // (verified against InventoryFragment.processReadData in the sample app).
     private fun parseTagData(raw: String): ScannedTag? {
         if (!raw.contains(";")) {
-            return if (raw.isNotBlank()) ScannedTag(epc = raw, rssi = 0) else null
+            val bare = stripPcWord(raw.trim())
+            return if (bare.isNotBlank()) ScannedTag(epc = bare, rssi = 0) else null
         }
         var epc = ""
         var rssi = 0
         for (part in raw.split(";")) {
             when {
                 part.startsWith("rssi:") -> rssi = part.removePrefix("rssi:").toFloatOrNull()?.toInt() ?: 0
-                epc.isEmpty() -> epc = part
+                epc.isEmpty() -> epc = stripPcWord(part.trim())
             }
         }
         return if (epc.isNotBlank()) ScannedTag(epc = epc, rssi = rssi) else null
@@ -260,7 +281,7 @@ class BluebirdRfidScanner(private val context: Context) : RfidScanner {
         for (part in raw.split(";")) {
             when {
                 part.startsWith("loc:") -> proximity = part.removePrefix("loc:").toIntOrNull() ?: 0
-                epc.isEmpty() -> epc = part
+                epc.isEmpty() -> epc = stripPcWord(part.trim())
             }
         }
         return if (epc.isNotBlank()) ProximityReading(epc = epc, proximity = proximity) else null

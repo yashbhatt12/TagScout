@@ -558,7 +558,7 @@ fun TagScoutNavGraph(
                 )
             ) { uri ->
                 if (uri != null) {
-                    val displayName = extractFileName(uri.toString())
+                    val displayName = displayFileName(context, uri)
                     try {
                         context.contentResolver.openOutputStream(uri)?.use { output ->
                             QuickScanExcelParser.write(output, scanState.detectedTags)
@@ -846,7 +846,7 @@ fun TagScoutNavGraph(
                 contract = ActivityResultContracts.OpenDocument()
             ) { uri ->
                 if (uri != null) {
-                    val fileName = extractFileName(uri.toString())
+                    val fileName = displayFileName(context, uri)
                     try {
                         context.contentResolver.openInputStream(uri)?.use { input ->
                             when (val result = InventoryExcelParser.parse(input)) {
@@ -879,7 +879,7 @@ fun TagScoutNavGraph(
                         context.contentResolver.openOutputStream(uri)?.use { output ->
                             InventoryExcelParser.write(output, inventoryState.inventoryItems)
                         }
-                        inventoryViewModel.saveScan(extractFileName(uri.toString()))
+                        inventoryViewModel.saveScan(displayFileName(context, uri))
                         inventoryViewModel.clearAllData()
                         android.widget.Toast.makeText(
                             context, "Inventory saved", android.widget.Toast.LENGTH_SHORT
@@ -1167,7 +1167,7 @@ fun TagScoutNavGraph(
             ) { uri ->
                 if (uri != null) {
                     orderPickingViewModel.beginFileParse()
-                    val fileName = extractFileName(uri.toString())
+                    val fileName = displayFileName(context, uri)
                     try {
                         context.contentResolver.openInputStream(uri)?.use { input ->
                             when (val result = OrderPickingExcelParser.parse(input)) {
@@ -1791,12 +1791,31 @@ fun TagScoutNavGraph(
     }
 }
 // Helper: extract a usable filename from a content URI
-private fun extractFileName(uriString: String): String {
-    // Content URIs have a path-like structure; grab the last segment
-    val parts = uriString.split("/", "%2F", ":")
-    val last = parts.lastOrNull() ?: "inventory.xlsx"
-    // Decode common URL-encoded characters
-    return last.replace("%20", " ").take(50)
+/**
+ * The file's own name, as the person sees it in their file manager.
+ *
+ * Asking the provider is the only reliable way: a content URI's last segment
+ * is an internal document id for Drive, Downloads and most cloud providers
+ * ("msf:1000000042"), not a name. The URI is only a fallback.
+ */
+private fun displayFileName(context: android.content.Context, uri: android.net.Uri): String {
+    val fromProvider = try {
+        context.contentResolver
+            .query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor ->
+                val column = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
+            }
+    } catch (e: Exception) {
+        null
+    }
+    if (!fromProvider.isNullOrBlank()) return fromProvider.take(60)
+
+    val tail = uri.lastPathSegment.orEmpty()
+        .substringAfterLast('/')
+        .substringAfterLast(':')
+        .replace("%20", " ")
+    return tail.ifBlank { "Selected file" }.take(60)
 }
 
 // Helper: generate mock inventory items (used until Phase 2 parsing)

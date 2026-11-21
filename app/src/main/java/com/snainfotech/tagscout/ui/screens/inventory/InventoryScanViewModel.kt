@@ -139,10 +139,19 @@ class InventoryScanViewModel(
 
     fun onTagDetected(epc: String, tid: String) {
         val currentState = _state.value
-        scannedEpcs.add(epc)
+        // The file parser upper-cases its EPCs; readers may not, so compare on
+        // one normalised form everywhere (matching, unique count, export).
+        val scannedEpc = epc.trim().uppercase()
+        val scannedTid = tid.trim().uppercase()
+        if (scannedEpc.isBlank()) return
+        scannedEpcs.add(scannedEpc)
 
+        // EPC is the identity. TID only counts when the scan actually carries
+        // one: otherwise a blank TID matches every blank TID in the file and
+        // marks a row found with no tag present.
         val itemIndex = currentState.inventoryItems.indexOfFirst { item ->
-            item.epc == epc || item.tid == tid
+            item.epc.trim().equals(scannedEpc, ignoreCase = true) ||
+                (scannedTid.isNotBlank() && item.tid.trim().equals(scannedTid, ignoreCase = true))
         }
 
         val timeElapsed = elapsedSeconds
@@ -184,13 +193,13 @@ class InventoryScanViewModel(
             }
         } else {
             // Tag not in file — capture as "additional" if first time seeing it
-            val alreadyCaptured = currentState.unexpectedTags.any { it.epc == epc }
+            val alreadyCaptured = currentState.unexpectedTags.any { it.epc == scannedEpc }
 
             if (!alreadyCaptured) {
                 val timeElapsedSec = elapsedSeconds
                 val newUnexpected = UnexpectedTag(
-                    epc = epc,
-                    tid = tid,
+                    epc = scannedEpc,
+                    tid = scannedTid,
                     firstSeenSeconds = timeElapsedSec
                 )
                 _state.value = currentState.copy(

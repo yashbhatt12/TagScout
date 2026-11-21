@@ -1,5 +1,6 @@
 package com.snainfotech.tagscout.ui.screens.about
 
+import com.snainfotech.tagscout.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -74,7 +75,10 @@ fun AboutScreen(
             ) {
                 AboutRow(label = "App Name", value = "TagScout")
                 AboutDivider()
-                AboutRow(label = "Version", value = "1.0.0")
+                AboutRow(
+                    label = "Version",
+                    value = "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})"
+                )
                 AboutDivider()
                 AboutRow(label = "Designed By", value = "SNA Infotech Pvt Ltd.")
                 AboutDivider()

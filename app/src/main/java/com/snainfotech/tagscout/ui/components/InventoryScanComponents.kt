@@ -170,8 +170,11 @@ private fun ExpectedItemRow(item: InventoryItem) {
             modifier = Modifier.weight(0.18f)
         )
         Text(
-            text = item.epc.take(16),
-            fontSize = 11.sp, color = DarkText, fontFamily = FontFamily.Monospace,
+            // The whole EPC: tags from one roll differ only at the end, so a
+            // cut-off code makes two different pieces look identical.
+            text = item.epc,
+            fontSize = 10.sp, color = DarkText, fontFamily = FontFamily.Monospace,
+            maxLines = 2,
             modifier = Modifier.weight(0.5f)
         )
         Text(
@@ -259,8 +262,9 @@ private fun UnexpectedTagRow(tag: UnexpectedTag) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = tag.epc.take(20),
-            fontSize = 11.sp, color = DarkText, fontFamily = FontFamily.Monospace,
+            text = tag.epc,
+            fontSize = 10.sp, color = DarkText, fontFamily = FontFamily.Monospace,
+            maxLines = 2,
             modifier = Modifier.weight(0.45f)
         )
         Text(

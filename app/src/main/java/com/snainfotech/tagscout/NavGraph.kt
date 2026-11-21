@@ -412,9 +412,16 @@ fun TagScoutNavGraph(
                 }
             }
 
+            // The dashboard figures: fetched the first time Home appears after
+            // sign-in, then only when the person taps Refresh.
+            val dashboardState by sharedHomeViewModel.dashboard.collectAsState()
+            LaunchedEffect(Unit) { sharedHomeViewModel.loadDashboard() }
+
             Box {
                 HomeScreen(
                     deviceState = deviceState,
+                    dashboard = dashboardState,
+                    onRefreshDashboard = { sharedHomeViewModel.loadDashboard(force = true) },
                     onMenuClick = { menuExpanded = true },
                     onConnectDeviceClick = { navController.navigate(Routes.CONNECT_DEVICE) },
                     onQuickScanClick = { navController.navigate(Routes.QUICK_SCAN) },

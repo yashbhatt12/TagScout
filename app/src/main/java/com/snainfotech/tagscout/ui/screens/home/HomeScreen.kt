@@ -31,8 +31,8 @@ import com.snainfotech.tagscout.data.auth.MembershipRepository
 import com.snainfotech.tagscout.data.config.Feature
 import com.snainfotech.tagscout.ui.components.AppHeader
 import com.snainfotech.tagscout.ui.components.DeviceStatusComponent
-import com.snainfotech.tagscout.ui.components.FeatureButton
-import com.snainfotech.tagscout.ui.components.GatedFeatureButton
+import com.snainfotech.tagscout.ui.components.HomeTile
+import com.snainfotech.tagscout.ui.components.TileGrid
 import com.snainfotech.tagscout.ui.components.UpgradeDialog
 import com.snainfotech.tagscout.ui.theme.DarkText
 import com.snainfotech.tagscout.ui.theme.InfoBg
@@ -46,6 +46,8 @@ import com.snainfotech.tagscout.ui.theme.WarningText
 @Composable
 fun HomeScreen(
     deviceState: DeviceState,
+    dashboard: DashboardState = DashboardState(),
+    onRefreshDashboard: () -> Unit = {},
     modifier: Modifier = Modifier,
     onMenuClick: () -> Unit = {},
     onConnectDeviceClick: () -> Unit = {},
@@ -127,75 +129,85 @@ fun HomeScreen(
                 else -> { /* no banner for Connected or Charging */ }
             }
 
-            // Connect Device and Device Config are never flagged — the app is
-            // useless without them. Every other tile follows settings/config:
-            // enabled → normal tile, disabled → "upgrade" tile.
-            FeatureButton(
-                icon = R.drawable.ic_connect,
-                title = "Connect Device",
-                description = "Pair your RFID reader",
-                enabled = true,
-                onClick = onConnectDeviceClick
+            // The stock figures, loaded once at sign-in and on demand after.
+            HomeDashboard(
+                state = dashboard,
+                onRefresh = onRefreshDashboard
             )
 
-            // Every business type sets up its locations and products here,
-            // so this tile is never feature-gated; it's hidden only for staff.
-            if (canSetUp) {
-                FeatureButton(
-                    icon = R.drawable.ic_config,
-                    title = "Company Set Up",
-                    description = "Locations, products, categories and brands",
-                    enabled = true,
-                    onClick = onCompanySetupClick
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Connect Device and Device Config are never flagged — the app is
+            // useless without them. Every other tile follows settings/config:
+            // enabled -> normal tile, disabled -> "upgrade" tile.
+            //
+            // Two to a row, so about six reach the screen without scrolling.
+            val tiles = buildList {
+                add(
+                    HomeTile(
+                        icon = R.drawable.ic_connect,
+                        title = "Connect Device",
+                        onClick = onConnectDeviceClick
+                    )
+                )
+
+                // Every business type sets up its locations and products here,
+                // so this tile is never feature-gated; it's hidden only for staff.
+                if (canSetUp) {
+                    add(
+                        HomeTile(
+                            icon = R.drawable.ic_config,
+                            title = "Company Set Up",
+                            onClick = onCompanySetupClick
+                        )
+                    )
+                }
+
+                add(
+                    HomeTile(
+                        icon = R.drawable.ic_rfid_tag,
+                        title = "Tag Operations",
+                        available = config.anyTagOperationEnabled(),
+                        onClick = onTagOperationsClick
+                    )
+                )
+                add(
+                    HomeTile(
+                        icon = R.drawable.ic_inventory,
+                        title = "Warehouse Management",
+                        available = config.isEnabled(Feature.WMS),
+                        onClick = onWmsClick
+                    )
+                )
+                add(
+                    HomeTile(
+                        icon = R.drawable.ic_jewellery,
+                        title = "Retail Management",
+                        available = config.isEnabled(Feature.RETAIL),
+                        // Always open: the menu disables its reader-only actions
+                        // itself, and Manager Alerts needs no reader.
+                        onClick = onRetailClick
+                    )
+                )
+                add(
+                    HomeTile(
+                        icon = R.drawable.ic_shop,
+                        title = "Order Supplies",
+                        available = config.isEnabled(Feature.SHOP),
+                        onClick = onShopClick
+                    )
+                )
+                add(
+                    HomeTile(
+                        icon = R.drawable.ic_config,
+                        title = "Device Config",
+                        enabled = deviceState.isConnected,
+                        onClick = onDeviceConfigClick
+                    )
                 )
             }
 
-            GatedFeatureButton(
-                available = config.anyTagOperationEnabled(),
-                icon = R.drawable.ic_rfid_tag,
-                title = "Tag Operations",
-                description = "Scan, locate, read and write RFID tags",
-                enabled = true,
-                onClick = onTagOperationsClick,
-                onUpgrade = { upgradeFor = it }
-            )
-            GatedFeatureButton(
-                available = config.isEnabled(Feature.WMS),
-                icon = R.drawable.ic_inventory,
-                title = "Warehouse Management",
-                description = "Inward, cycle count, pick lists & dispatch",
-                enabled = true,
-                onClick = onWmsClick,
-                onUpgrade = { upgradeFor = it }
-            )
-            GatedFeatureButton(
-                available = config.isEnabled(Feature.RETAIL),
-                icon = R.drawable.ic_jewellery,
-                title = "Retail Management",
-                description = "Enroll pieces, checkout and manager alerts",
-                // Always open: the menu disables its reader-only actions itself,
-                // and Manager Alerts needs no reader.
-                enabled = true,
-                onClick = onRetailClick,
-                onUpgrade = { upgradeFor = it }
-            )
-            GatedFeatureButton(
-                available = config.isEnabled(Feature.SHOP),
-                icon = R.drawable.ic_shop,
-                title = "Order Supplies",
-                description = "Purchase RFID labels, scanners & printers",
-                enabled = true,
-                onClick = onShopClick,
-                onUpgrade = { upgradeFor = it }
-            )
-
-            FeatureButton(
-                icon = R.drawable.ic_config,
-                title = "Device Config",
-                description = "Configure your device",
-                enabled = deviceState.isConnected,
-                onClick = onDeviceConfigClick
-            )
+            TileGrid(tiles = tiles, onUpgrade = { upgradeFor = it })
         }
     }
 

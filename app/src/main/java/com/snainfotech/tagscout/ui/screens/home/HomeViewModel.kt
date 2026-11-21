@@ -3,6 +3,7 @@ package com.snainfotech.tagscout.ui.screens.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.snainfotech.tagscout.data.repository.DeviceRepository
+import com.snainfotech.tagscout.data.wms.DashboardRepository
 import com.snainfotech.tagscout.sdk.ConnectionEvent
 import com.snainfotech.tagscout.sdk.RfidScanner
 import kotlinx.coroutines.Job
@@ -31,7 +32,8 @@ enum class ConnectionStatus {
 }
 
 class HomeViewModel(
-    private val deviceRepository: DeviceRepository
+    private val deviceRepository: DeviceRepository,
+    private val dashboardRepository: DashboardRepository = DashboardRepository()
 ) : ViewModel() {
 
     // Private: only this ViewModel can change the state
@@ -41,6 +43,43 @@ class HomeViewModel(
     val deviceState: StateFlow<DeviceState> = _deviceState.asStateFlow()
 
     private var connectionJob: Job? = null
+
+    // ============================================
+    // HOME DASHBOARD
+    // ============================================
+
+    private val _dashboard = MutableStateFlow(DashboardState())
+    val dashboard: StateFlow<DashboardState> = _dashboard.asStateFlow()
+
+    private var dashboardJob: Job? = null
+
+    /**
+     * Fetches the stock figures.
+     *
+     * Called once when Home first appears after sign-in, and again only when
+     * the person taps Refresh, so an open app never polls Firebase. [force]
+     * separates the two: the first load skips if figures are already in hand
+     * (a screen rotation, or coming back from another screen), while Refresh
+     * always goes to the server.
+     */
+    fun loadDashboard(force: Boolean = false) {
+        if (!force && (_dashboard.value.summary.loadedAtMillis > 0L || _dashboard.value.isLoading)) return
+        dashboardJob?.cancel()
+        dashboardJob = viewModelScope.launch {
+            _dashboard.value = _dashboard.value.copy(isLoading = true, error = "")
+            dashboardRepository.load().fold(
+                onSuccess = { summary ->
+                    _dashboard.value = DashboardState(summary = summary, isLoading = false)
+                },
+                onFailure = { e ->
+                    _dashboard.value = _dashboard.value.copy(
+                        isLoading = false,
+                        error = "Couldn't load the latest figures. Tap refresh to try again."
+                    )
+                }
+            )
+        }
+    }
 
     // ============================================
     // CONNECTION LIFECYCLE (Phase 2)

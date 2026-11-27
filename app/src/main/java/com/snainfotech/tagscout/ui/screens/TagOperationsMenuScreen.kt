@@ -26,6 +26,7 @@ import com.snainfotech.tagscout.data.config.CompanyConfig
 import com.snainfotech.tagscout.data.config.ConfigRepository
 import com.snainfotech.tagscout.data.config.Feature
 import com.snainfotech.tagscout.ui.components.AppHeader
+import com.snainfotech.tagscout.ui.components.FeatureButton
 import com.snainfotech.tagscout.ui.components.GatedFeatureButton
 import com.snainfotech.tagscout.ui.components.UpgradeDialog
 import com.snainfotech.tagscout.ui.theme.LightGray
@@ -49,6 +50,7 @@ fun TagOperationsMenuScreen(
     onBackClick: () -> Unit,
     onQuickScanClick: () -> Unit,
     onInventoryByFileClick: () -> Unit,
+    onProductLookupClick: () -> Unit = {},
     onPickListClick: () -> Unit,
     onLocateTagClick: () -> Unit,
     onWriteTagClick: () -> Unit = {},
@@ -117,6 +119,16 @@ fun TagOperationsMenuScreen(
                 enabled = deviceConnected,
                 onClick = onInventoryByFileClick,
                 onUpgrade = { upgradeFor = it }
+            )
+            // Pilot stop-gap: details come from the customer's own sheet,
+            // not from enrolled inventory. Always available — it needs no
+            // company set-up at all.
+            FeatureButton(
+                icon = R.drawable.ic_rfid_tag,
+                title = "Product Lookup",
+                description = "Scan a tag, read its details from your product file",
+                enabled = deviceConnected,
+                onClick = onProductLookupClick
             )
             GatedFeatureButton(
                 available = config.isEnabled(Feature.ORDER_PICKING),

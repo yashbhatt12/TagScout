@@ -91,6 +91,9 @@ import com.snainfotech.tagscout.ui.screens.quickscan.ClearConfirmationDialog
 import com.snainfotech.tagscout.ui.screens.quickscan.CriticalBatteryDialog
 import com.snainfotech.tagscout.ui.screens.quickscan.LowBatteryDialog
 import com.snainfotech.tagscout.ui.screens.quickscan.QuickScanScreen
+import com.snainfotech.tagscout.ui.screens.lookup.ProductLookupScreen
+import com.snainfotech.tagscout.ui.screens.lookup.ProductLookupViewModel
+import com.snainfotech.tagscout.ui.screens.lookup.ProductLookupViewModelFactory
 import com.snainfotech.tagscout.ui.screens.quickscan.QuickScanViewModel
 import com.snainfotech.tagscout.ui.screens.quickscan.SaveScanDialog
 import com.snainfotech.tagscout.ui.screens.quickscan.TimeWarningDialog
@@ -177,6 +180,7 @@ object Routes {
     const val PICK_ORDER = "pick_order"
     const val ORDER_PICKING = "order_picking"
     const val LOCATE_TAG = "locate_tag"
+    const val TAG_LOOKUP = "tag_lookup"
     const val SHOP = "shop"
     const val CART = "cart"
 
@@ -833,6 +837,30 @@ fun TagScoutNavGraph(
             }
 
         }
+        // Product Lookup — pilot stop-gap: scan a tag, read the customer's own
+        // spreadsheet. Nothing here reads or writes TagScout inventory.
+        composable(Routes.TAG_LOOKUP) {
+            val lookupViewModel: ProductLookupViewModel = viewModel(
+                factory = ProductLookupViewModelFactory(
+                    app.lookupRepository,
+                    app.rfidScanner,
+                    app.settingsRepository
+                )
+            )
+            val lookupState by lookupViewModel.state.collectAsState()
+            val deviceState by sharedHomeViewModel.deviceState.collectAsState()
+
+            ProductLookupScreen(
+                state = lookupState,
+                deviceConnected = deviceState.isConnected,
+                onBackClick = { navController.popBackStack() },
+                onRetry = { lookupViewModel.retry() },
+                onStartScanning = { lookupViewModel.startScanning() },
+                onStopScanning = { lookupViewModel.stopScanning() },
+                onAntennaChange = { lookupViewModel.setAntennaStrength(it) }
+            )
+        }
+
         composable(Routes.INVENTORY) {
             val inventoryViewModel: InventoryScanViewModel = viewModel(
                 factory = InventoryScanViewModelFactory(
@@ -1384,6 +1412,7 @@ fun TagScoutNavGraph(
                 onBackClick = { navController.popBackStack() },
                 onQuickScanClick = { navController.navigate(Routes.QUICK_SCAN) },
                 onInventoryByFileClick = { navController.navigate(Routes.INVENTORY) },
+                onProductLookupClick = { navController.navigate(Routes.TAG_LOOKUP) },
                 onPickListClick = { navController.navigate(Routes.ORDER_PICKING) },
                 onLocateTagClick = { navController.navigate(Routes.LOCATE_TAG) }
             )

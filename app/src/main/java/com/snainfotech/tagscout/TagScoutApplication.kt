@@ -7,6 +7,7 @@ import com.snainfotech.tagscout.data.reader.DesktopReaderUsb
 import com.snainfotech.tagscout.data.repository.DeviceRepository
 import com.snainfotech.tagscout.data.repository.InventoryScanRepository
 import com.snainfotech.tagscout.data.repository.QuickScanRepository
+import com.snainfotech.tagscout.data.lookup.LookupRepository
 import com.snainfotech.tagscout.data.repository.SettingsRepository
 
 class TagScoutApplication : Application() {
@@ -47,6 +48,11 @@ class TagScoutApplication : Application() {
 
     val settingsRepository by lazy {
         SettingsRepository(this)
+    }
+
+    /** Pilot-only product list behind Product Lookup (read from Firebase). */
+    val lookupRepository by lazy {
+        LookupRepository()
     }
 
     // RFID Scanner — flip this one flag once the sled is in hand and BluebirdRfidScanner

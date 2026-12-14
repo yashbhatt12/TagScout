@@ -252,6 +252,7 @@ fun TagScoutNavGraph(
                     !authRepo.isLoggedIn -> Routes.LOGIN
                     !authRepo.isEmailVerified -> Routes.EMAIL_VERIFICATION
                     !authRepo.isSessionFresh -> {
+                        app.rfidScanner.disconnect()
                         app.deviceRepository.clearAll()
                         authRepo.logout()
                         Routes.LOGIN
@@ -349,6 +350,7 @@ fun TagScoutNavGraph(
                 onSmsCodeChange = authViewModel::updateMfaSmsCode,
                 onVerifyCode = authViewModel::completeMfaChallenge,
                 onCancel = {
+                    app.rfidScanner.disconnect()
                     scope.launch { app.deviceRepository.clearAll() }
                     authViewModel.logout()
                     navController.navigate(Routes.LOGIN) { popUpTo(Routes.MFA_VERIFY) { inclusive = true } }
@@ -382,6 +384,7 @@ fun TagScoutNavGraph(
                 onCheckVerified = authViewModel::checkEmailVerified,
                 onResendEmail = authViewModel::resendVerificationEmail,
                 onLogout = {
+                    app.rfidScanner.disconnect()
                     scope.launch { app.deviceRepository.clearAll() }
                     authViewModel.logout()
                     navController.navigate(Routes.LOGIN) {
@@ -455,6 +458,9 @@ fun TagScoutNavGraph(
                         userEmail = userEmail,
                         onAboutClick = { navController.navigate(Routes.ABOUT) },
                         onLogoutClick = {
+                            // The scanner lives on the Application, so without this
+                            // the sled stays connected into the next login.
+                            app.rfidScanner.disconnect()
                             scope.launch { app.deviceRepository.clearAll() }
                             AuthRepository().logout()
                             navController.navigate(Routes.LOGIN) {
@@ -661,7 +667,7 @@ fun TagScoutNavGraph(
         composable(Routes.ABOUT) {
             AboutScreen(
                 onBackClick = { navController.popBackStack() },
-                onMenuClick = { /* Menu not needed on about screen */ }
+                onMenuClick = { /* No menu on About: AboutScreen passes showMenu = false */ }
             )
         }
 

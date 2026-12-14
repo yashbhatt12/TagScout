@@ -39,7 +39,6 @@ import com.snainfotech.tagscout.ui.theme.BorderGray
 import com.snainfotech.tagscout.ui.theme.DarkText
 import com.snainfotech.tagscout.ui.theme.Disabled
 import com.snainfotech.tagscout.ui.theme.DisabledText
-import com.snainfotech.tagscout.ui.theme.ErrorRed
 import com.snainfotech.tagscout.ui.theme.LightGray
 import com.snainfotech.tagscout.ui.theme.MediumGray
 import com.snainfotech.tagscout.ui.theme.Primary
@@ -153,9 +152,10 @@ private fun EmptyState(
             modifier = Modifier.padding(horizontal = 24.dp)
         )
         Spacer(modifier = Modifier.height(32.dp))
+        // Loading the file needs no reader: only scanning does (the Start
+        // button below is still gated on a connected handheld).
         Button(
             onClick = onLoadFileClick,
-            enabled = isDeviceConnected,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Primary,
                 disabledContainerColor = Disabled,
@@ -164,14 +164,6 @@ private fun EmptyState(
             modifier = Modifier.height(48.dp)
         ) {
             Text("📁 Load Inventory File", fontSize = 14.sp)
-        }
-        if (!isDeviceConnected) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "⚠ Connect a device first to load a file",
-                fontSize = 12.sp,
-                color = ErrorRed
-            )
         }
     }
 }

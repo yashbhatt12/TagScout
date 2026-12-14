@@ -68,7 +68,8 @@ fun ConnectDeviceScreen(
             title = "TagScout",
             showBackButton = true,
             onBackClick = onBackClick,
-            onMenuClick = onMenuClick
+            onMenuClick = onMenuClick,
+            showMenu = false
         )
 
         // Sub-header showing screen name

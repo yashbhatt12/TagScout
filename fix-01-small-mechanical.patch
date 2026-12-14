@@ -1,0 +1,213 @@
+diff --git a/app/src/main/java/com/snainfotech/tagscout/NavGraph.kt b/app/src/main/java/com/snainfotech/tagscout/NavGraph.kt
+index 5f101c9..0e8dd37 100644
+--- a/app/src/main/java/com/snainfotech/tagscout/NavGraph.kt
++++ b/app/src/main/java/com/snainfotech/tagscout/NavGraph.kt
+@@ -252,6 +252,7 @@ fun TagScoutNavGraph(
+                     !authRepo.isLoggedIn -> Routes.LOGIN
+                     !authRepo.isEmailVerified -> Routes.EMAIL_VERIFICATION
+                     !authRepo.isSessionFresh -> {
++                        app.rfidScanner.disconnect()
+                         app.deviceRepository.clearAll()
+                         authRepo.logout()
+                         Routes.LOGIN
+@@ -349,6 +350,7 @@ fun TagScoutNavGraph(
+                 onSmsCodeChange = authViewModel::updateMfaSmsCode,
+                 onVerifyCode = authViewModel::completeMfaChallenge,
+                 onCancel = {
++                    app.rfidScanner.disconnect()
+                     scope.launch { app.deviceRepository.clearAll() }
+                     authViewModel.logout()
+                     navController.navigate(Routes.LOGIN) { popUpTo(Routes.MFA_VERIFY) { inclusive = true } }
+@@ -382,6 +384,7 @@ fun TagScoutNavGraph(
+                 onCheckVerified = authViewModel::checkEmailVerified,
+                 onResendEmail = authViewModel::resendVerificationEmail,
+                 onLogout = {
++                    app.rfidScanner.disconnect()
+                     scope.launch { app.deviceRepository.clearAll() }
+                     authViewModel.logout()
+                     navController.navigate(Routes.LOGIN) {
+@@ -455,6 +458,9 @@ fun TagScoutNavGraph(
+                         userEmail = userEmail,
+                         onAboutClick = { navController.navigate(Routes.ABOUT) },
+                         onLogoutClick = {
++                            // The scanner lives on the Application, so without this
++                            // the sled stays connected into the next login.
++                            app.rfidScanner.disconnect()
+                             scope.launch { app.deviceRepository.clearAll() }
+                             AuthRepository().logout()
+                             navController.navigate(Routes.LOGIN) {
+@@ -661,7 +667,7 @@ fun TagScoutNavGraph(
+         composable(Routes.ABOUT) {
+             AboutScreen(
+                 onBackClick = { navController.popBackStack() },
+-                onMenuClick = { /* Menu not needed on about screen */ }
++                onMenuClick = { /* No menu on About: AboutScreen passes showMenu = false */ }
+             )
+         }
+ 
+diff --git a/app/src/main/java/com/snainfotech/tagscout/ui/components/DeviceStatusComponent.kt b/app/src/main/java/com/snainfotech/tagscout/ui/components/DeviceStatusComponent.kt
+index 776dd77..7803e9c 100644
+--- a/app/src/main/java/com/snainfotech/tagscout/ui/components/DeviceStatusComponent.kt
++++ b/app/src/main/java/com/snainfotech/tagscout/ui/components/DeviceStatusComponent.kt
+@@ -126,7 +126,7 @@ fun DeviceStatusComponent(
+         } else {
+             // Disconnected — just the message, no serial / battery to show
+             Text(
+-                text = "No Device Connected",
++                text = "No Handheld Device Connected",
+                 color = DarkText,
+                 fontSize = 13.sp,
+                 fontWeight = FontWeight.SemiBold
+diff --git a/app/src/main/java/com/snainfotech/tagscout/ui/screens/about/AboutScreen.kt b/app/src/main/java/com/snainfotech/tagscout/ui/screens/about/AboutScreen.kt
+index d62fc4f..8507cb8 100644
+--- a/app/src/main/java/com/snainfotech/tagscout/ui/screens/about/AboutScreen.kt
++++ b/app/src/main/java/com/snainfotech/tagscout/ui/screens/about/AboutScreen.kt
+@@ -44,7 +44,8 @@ fun AboutScreen(
+             title = "TagScout",
+             showBackButton = true,
+             onBackClick = onBackClick,
+-            onMenuClick = onMenuClick
++            onMenuClick = onMenuClick,
++            showMenu = false
+         )
+ 
+         // Content
+diff --git a/app/src/main/java/com/snainfotech/tagscout/ui/screens/connect/ConnectDeviceScreen.kt b/app/src/main/java/com/snainfotech/tagscout/ui/screens/connect/ConnectDeviceScreen.kt
+index 00e33c7..db89cfe 100644
+--- a/app/src/main/java/com/snainfotech/tagscout/ui/screens/connect/ConnectDeviceScreen.kt
++++ b/app/src/main/java/com/snainfotech/tagscout/ui/screens/connect/ConnectDeviceScreen.kt
+@@ -68,7 +68,8 @@ fun ConnectDeviceScreen(
+             title = "TagScout",
+             showBackButton = true,
+             onBackClick = onBackClick,
+-            onMenuClick = onMenuClick
++            onMenuClick = onMenuClick,
++            showMenu = false
+         )
+ 
+         // Sub-header showing screen name
+diff --git a/app/src/main/java/com/snainfotech/tagscout/ui/screens/inventory/InventoryScanScreen.kt b/app/src/main/java/com/snainfotech/tagscout/ui/screens/inventory/InventoryScanScreen.kt
+index 4f083cf..9306bc3 100644
+--- a/app/src/main/java/com/snainfotech/tagscout/ui/screens/inventory/InventoryScanScreen.kt
++++ b/app/src/main/java/com/snainfotech/tagscout/ui/screens/inventory/InventoryScanScreen.kt
+@@ -39,7 +39,6 @@ import com.snainfotech.tagscout.ui.theme.BorderGray
+ import com.snainfotech.tagscout.ui.theme.DarkText
+ import com.snainfotech.tagscout.ui.theme.Disabled
+ import com.snainfotech.tagscout.ui.theme.DisabledText
+-import com.snainfotech.tagscout.ui.theme.ErrorRed
+ import com.snainfotech.tagscout.ui.theme.LightGray
+ import com.snainfotech.tagscout.ui.theme.MediumGray
+ import com.snainfotech.tagscout.ui.theme.Primary
+@@ -153,9 +152,10 @@ private fun EmptyState(
+             modifier = Modifier.padding(horizontal = 24.dp)
+         )
+         Spacer(modifier = Modifier.height(32.dp))
++        // Loading the file needs no reader: only scanning does (the Start
++        // button below is still gated on a connected handheld).
+         Button(
+             onClick = onLoadFileClick,
+-            enabled = isDeviceConnected,
+             colors = ButtonDefaults.buttonColors(
+                 containerColor = Primary,
+                 disabledContainerColor = Disabled,
+@@ -165,14 +165,6 @@ private fun EmptyState(
+         ) {
+             Text("📁 Load Inventory File", fontSize = 14.sp)
+         }
+-        if (!isDeviceConnected) {
+-            Spacer(modifier = Modifier.height(12.dp))
+-            Text(
+-                text = "⚠ Connect a device first to load a file",
+-                fontSize = 12.sp,
+-                color = ErrorRed
+-            )
+-        }
+     }
+ }
+ 
+diff --git a/app/src/main/java/com/snainfotech/tagscout/ui/screens/pickorder/PickOrderScreen.kt b/app/src/main/java/com/snainfotech/tagscout/ui/screens/pickorder/PickOrderScreen.kt
+index 72dd75d..8d59a0a 100644
+--- a/app/src/main/java/com/snainfotech/tagscout/ui/screens/pickorder/PickOrderScreen.kt
++++ b/app/src/main/java/com/snainfotech/tagscout/ui/screens/pickorder/PickOrderScreen.kt
+@@ -186,9 +186,9 @@ private fun EmptyState(
+             modifier = Modifier.padding(horizontal = 24.dp)
+         )
+         Spacer(modifier = Modifier.height(32.dp))
++        // Uploading the pick list needs no reader: only picking does.
+         Button(
+             onClick = onLoadFileClick,
+-            enabled = isDeviceConnected,
+             colors = ButtonDefaults.buttonColors(
+                 containerColor = Primary,
+                 disabledContainerColor = Disabled,
+@@ -198,14 +198,6 @@ private fun EmptyState(
+         ) {
+             Text("📁 Upload Pick List", fontSize = 14.sp)
+         }
+-        if (!isDeviceConnected) {
+-            Spacer(modifier = Modifier.height(12.dp))
+-            Text(
+-                text = "⚠ Connect a device first",
+-                fontSize = 12.sp,
+-                color = ErrorRed
+-            )
+-        }
+     }
+ }
+ 
+diff --git a/functions/src/teamCore.ts b/functions/src/teamCore.ts
+index 015510b..d7b0c13 100644
+--- a/functions/src/teamCore.ts
++++ b/functions/src/teamCore.ts
+@@ -243,6 +243,10 @@ export async function setMemberRole(
+   await auth.setCustomUserClaims(uid, {...(user.customClaims ?? {}), companyId, role});
+   await memberRef(db, companyId, uid).set({role, updatedAt: FieldValue.serverTimestamp(), updatedBy: actor}, {merge: true});
+   await db.collection("users").doc(uid).set({role}, {merge: true});
++  // The phone keeps its old role until its login token refreshes (up to an
++  // hour), so a new manager would still be refused set-up writes. Revoking
++  // forces a fresh token, as removeMember already does.
++  await auth.revokeRefreshTokens(uid);
+   return {uid, role};
+ }
+ 
+diff --git a/functions/src/templates.ts b/functions/src/templates.ts
+index 2997284..8046f7e 100644
+--- a/functions/src/templates.ts
++++ b/functions/src/templates.ts
+@@ -335,8 +335,9 @@ const ALL_FEATURES_ON: Record<string, boolean> = {
+ // Each preset belongs to one business type and opens that business's own view
+ // (`home`: jewellery | retail | warehouse | assets | general). A preset switches
+ // off the modules and buttons that don't belong to its business; the app hides
+-// them. Company Set Up, Quick Scan, Locate Tag, Write / Kill Tag and Order
+-// Supplies stay on everywhere. The full yes/no table per button is in the
++// them. Company Set Up, Order Supplies and the whole of Tag Operations (Quick
++// Scan, Locate Tag, Inventory by File, Pick List, Write / Kill Tag) stay on
++// everywhere. The full yes/no table per button is in the
+ // TagScout chat of 31 Oct 2026; keep this in step with it.
+ //
+ // `labels` renames things per business. Besides warehouse / rack / bin:
+@@ -370,9 +371,9 @@ export const PRESETS: Record<string, PresetDef> = {
+     home: "jewellery",
+     types: ["jewellery"],
+     // Stores / Counters / Trays live under Company Set Up; Enroll, Stock Count and
+-    // Piece details are in the Jewellery menu, so no Warehouse module. Stock Count
+-    // replaces Inventory by File.
+-    features: { wms: false, orderPicking: false, inventoryScan: false },
++    // Piece details are in the Jewellery menu, so no Warehouse module. Tag
++    // Operations (incl. Inventory by File and Pick List) stay on everywhere.
++    features: { wms: false },
+     labels: {
+       warehouse: { singular: "Store", plural: "Stores" },
+       rack: { singular: "Counter", plural: "Counters" },
+@@ -400,9 +401,8 @@ export const PRESETS: Record<string, PresetDef> = {
+     label: "Asset tracking",
+     home: "assets",
+     types: ["it_asset", "non_it_asset"],
+-    // No order picking, so the Warehouse menu's Pick List and Dispatch
+-    // Verification are hidden too.
+-    features: { retail: false, managerAlerts: false, orderPicking: false },
++    // Tag Operations, Pick List included, stay on for every business.
++    features: { retail: false, managerAlerts: false },
+     labels: {
+       warehouse: { singular: "Site", plural: "Sites" },
+       rack: { singular: "Zone", plural: "Zones" },

@@ -126,7 +126,7 @@ fun DeviceStatusComponent(
         } else {
             // Disconnected — just the message, no serial / battery to show
             Text(
-                text = "No Device Connected",
+                text = "No Handheld Device Connected",
                 color = DarkText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold

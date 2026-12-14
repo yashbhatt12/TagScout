@@ -44,7 +44,8 @@ fun AboutScreen(
             title = "TagScout",
             showBackButton = true,
             onBackClick = onBackClick,
-            onMenuClick = onMenuClick
+            onMenuClick = onMenuClick,
+            showMenu = false
         )
 
         // Content

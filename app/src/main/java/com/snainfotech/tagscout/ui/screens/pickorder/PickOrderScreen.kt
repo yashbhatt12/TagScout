@@ -186,9 +186,9 @@ private fun EmptyState(
             modifier = Modifier.padding(horizontal = 24.dp)
         )
         Spacer(modifier = Modifier.height(32.dp))
+        // Uploading the pick list needs no reader: only picking does.
         Button(
             onClick = onLoadFileClick,
-            enabled = isDeviceConnected,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Primary,
                 disabledContainerColor = Disabled,
@@ -197,14 +197,6 @@ private fun EmptyState(
             modifier = Modifier.height(48.dp)
         ) {
             Text("📁 Upload Pick List", fontSize = 14.sp)
-        }
-        if (!isDeviceConnected) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "⚠ Connect a device first",
-                fontSize = 12.sp,
-                color = ErrorRed
-            )
         }
     }
 }

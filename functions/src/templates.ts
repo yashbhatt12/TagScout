@@ -335,8 +335,9 @@ const ALL_FEATURES_ON: Record<string, boolean> = {
 // Each preset belongs to one business type and opens that business's own view
 // (`home`: jewellery | retail | warehouse | assets | general). A preset switches
 // off the modules and buttons that don't belong to its business; the app hides
-// them. Company Set Up, Quick Scan, Locate Tag, Write / Kill Tag and Order
-// Supplies stay on everywhere. The full yes/no table per button is in the
+// them. Company Set Up, Order Supplies and the whole of Tag Operations (Quick
+// Scan, Locate Tag, Inventory by File, Pick List, Write / Kill Tag) stay on
+// everywhere. The full yes/no table per button is in the
 // TagScout chat of 31 Oct 2026; keep this in step with it.
 //
 // `labels` renames things per business. Besides warehouse / rack / bin:
@@ -370,9 +371,9 @@ export const PRESETS: Record<string, PresetDef> = {
     home: "jewellery",
     types: ["jewellery"],
     // Stores / Counters / Trays live under Company Set Up; Enroll, Stock Count and
-    // Piece details are in the Jewellery menu, so no Warehouse module. Stock Count
-    // replaces Inventory by File.
-    features: { wms: false, orderPicking: false, inventoryScan: false },
+    // Piece details are in the Jewellery menu, so no Warehouse module. Tag
+    // Operations (incl. Inventory by File and Pick List) stay on everywhere.
+    features: { wms: false },
     labels: {
       warehouse: { singular: "Store", plural: "Stores" },
       rack: { singular: "Counter", plural: "Counters" },
@@ -400,9 +401,8 @@ export const PRESETS: Record<string, PresetDef> = {
     label: "Asset tracking",
     home: "assets",
     types: ["it_asset", "non_it_asset"],
-    // No order picking, so the Warehouse menu's Pick List and Dispatch
-    // Verification are hidden too.
-    features: { retail: false, managerAlerts: false, orderPicking: false },
+    // Tag Operations, Pick List included, stay on for every business.
+    features: { retail: false, managerAlerts: false },
     labels: {
       warehouse: { singular: "Site", plural: "Sites" },
       rack: { singular: "Zone", plural: "Zones" },

@@ -243,6 +243,10 @@ export async function setMemberRole(
   await auth.setCustomUserClaims(uid, {...(user.customClaims ?? {}), companyId, role});
   await memberRef(db, companyId, uid).set({role, updatedAt: FieldValue.serverTimestamp(), updatedBy: actor}, {merge: true});
   await db.collection("users").doc(uid).set({role}, {merge: true});
+  // The phone keeps its old role until its login token refreshes (up to an
+  // hour), so a new manager would still be refused set-up writes. Revoking
+  // forces a fresh token, as removeMember already does.
+  await auth.revokeRefreshTokens(uid);
   return {uid, role};
 }
 

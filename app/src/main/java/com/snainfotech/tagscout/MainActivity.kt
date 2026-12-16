@@ -1,6 +1,7 @@
 package com.snainfotech.tagscout
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.hardware.usb.UsbManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,6 +23,14 @@ import com.snainfotech.tagscout.ui.theme.TagScoutTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Orientation by screen size, not in the manifest: phones stay portrait
+        // (R.bool.portrait_only), tablets run landscape either way up, for the
+        // enrollment stand. Set before setContent so there's no flip on launch.
+        requestedOrientation = if (resources.getBoolean(R.bool.portrait_only)) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
         enableEdgeToEdge()
 
         setContent {

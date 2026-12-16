@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Phones stay portrait: the screens are built for one-handed use with a
+      sled. values-sw600dp overrides this for tablets (600dp+ shortest side),
+      where enrollment runs on a stand and the wide layouts have room.
+    -->
+    <bool name="portrait_only">true</bool>
+</resources>

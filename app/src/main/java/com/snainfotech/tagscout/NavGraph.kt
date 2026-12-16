@@ -1444,7 +1444,9 @@ fun TagScoutNavGraph(
                 onInwardClick = { navController.navigate(Routes.WMS_INWARD) },
                 onEnrollUnitsClick = { navController.navigate(Routes.UNIT_ENROLL) },
                 onUnitDetailsClick = { navController.navigate(Routes.UNIT_DETAIL) },
-                // Cycle Count, Pick List, Dispatch remain disabled placeholders.
+                // Pick List is the same screen as under Tag Operations.
+                onPickListClick = { navController.navigate(Routes.PICK_ORDER) },
+                // Dispatch Verification remains a disabled placeholder.
             )
         }
 

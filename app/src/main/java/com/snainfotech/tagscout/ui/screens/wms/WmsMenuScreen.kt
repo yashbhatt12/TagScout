@@ -27,7 +27,8 @@ import com.snainfotech.tagscout.ui.theme.MediumGray
  *
  * Set-up screens (locations, products, categories & brands) live in
  * Company Set Up on Home, so every business type can reach them.
- * Pick List and Dispatch appear here disabled until they are built.
+ * Pick List opens the same file-based screen as Tag Operations; Dispatch
+ * appears here disabled until it is built.
  */
 @Composable
 fun WmsMenuScreen(
@@ -113,8 +114,8 @@ fun WmsMenuScreen(
             FeatureButton(
                 icon = R.drawable.ic_pick,
                 title = "Pick List",
-                description = "Coming soon — pick items for orders",
-                enabled = false,
+                description = "Upload an order's pick list, then scan to pick it",
+                enabled = true,
                 onClick = onPickListClick
             )
             FeatureButton(

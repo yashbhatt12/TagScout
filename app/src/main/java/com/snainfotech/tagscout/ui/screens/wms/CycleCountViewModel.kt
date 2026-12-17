@@ -61,6 +61,11 @@ data class CycleCountState(
     val firstSeenAt: Map<String, Long> = emptyMap(),   // epc -> wall-clock millis when first seen
     val scanStartedAt: Long = 0L,
 
+    // Product titles by SKU, loaded with the expected set. Used to name a
+    // scanned tag that belongs to another bin, so Additional Tags can be
+    // grouped by product instead of listing bare EPCs.
+    val productTitleBySku: Map<String, String> = emptyMap(),
+
     // Expected set, loaded when the bin is picked. Each item is one inventory_unit.
     val expectedItems: List<InventoryItem> = emptyList(),
     val expectedLoadFailed: Boolean = false,
@@ -160,6 +165,7 @@ class CycleCountViewModel(
 
             _state.value = _state.value.copy(
                 expectedItems = items,
+                productTitleBySku = productTitleBySku,
                 expectedLoadFailed = unitsResult.isFailure,
                 isLoading = false
             )
@@ -322,7 +328,33 @@ class CycleCountViewModel(
                     expectedItems = newExpected,
                     unexpectedTags = newUnexpected
                 )
+
+                // Name it in the background so the Additional Tags summary can
+                // group it under its product rather than Unknown items. One
+                // read per unexpected tag, and only the first time it's seen.
+                if (!isExpected) resolveUnexpected(epc)
             }
+        }
+    }
+
+    /** Fills in the product and location of one unexpected tag, if we know it. */
+    private fun resolveUnexpected(epc: String) {
+        viewModelScope.launch {
+            val unit = runCatching { inventoryRepository.getUnitByEpc(epc) }
+                .getOrNull()?.getOrNull() ?: return@launch
+            val titles = _state.value.productTitleBySku
+            val name = titles[unit.sku] ?: unit.sku.ifBlank { null }
+            val location = when {
+                unit.currentBinCode.isNotBlank() -> "${unit.sku.ifBlank { "Unknown SKU" }} • ${unit.currentBinCode}"
+                else -> unit.sku.ifBlank { null }
+            }
+            _state.value = _state.value.copy(
+                unexpectedTags = _state.value.unexpectedTags.map {
+                    if (it.epc.equals(epc, ignoreCase = true)) {
+                        it.copy(knownLocation = it.knownLocation ?: location, productName = it.productName ?: name)
+                    } else it
+                }
+            )
         }
     }
 
@@ -361,7 +393,9 @@ class CycleCountViewModel(
                         "${lookup.sku.ifBlank { "Unknown SKU" }} • ${lookup.currentBinCode}"
                     else -> lookup.sku.ifBlank { null }
                 }
-                tag.copy(knownLocation = location)
+                val titles = _state.value.productTitleBySku
+                val name = lookup?.let { titles[it.sku] ?: it.sku.ifBlank { null } }
+                tag.copy(knownLocation = location, productName = name)
             }
 
             service.reconcile(

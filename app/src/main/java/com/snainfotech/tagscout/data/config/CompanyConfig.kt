@@ -184,7 +184,7 @@ enum class Feature(val key: String, val displayName: String, val defaultOn: Bool
     WRITE_TAG("writeTag", "Write Tag"),
     KILL_TAG("killTag", "Kill Tag"),
     LOCATE_TAG("locateTag", "Locate Tag"),
-    WMS("wms", "Warehouse Management"),
+    WMS("wms", "Inventory Management"),
     RETAIL("retail", "Retail Management"),
     MANAGER_ALERTS("managerAlerts", "Manager Alerts"),
     SHOP("shop", "Order Supplies"),

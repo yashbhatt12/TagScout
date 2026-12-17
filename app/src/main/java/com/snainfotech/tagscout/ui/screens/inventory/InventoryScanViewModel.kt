@@ -27,7 +27,11 @@ data class UnexpectedTag(
     val epc: String,
     val tid: String,
     val firstSeenSeconds: Int,       // Seconds since scan started
-    val knownLocation: String? = null // If this EPC is known in Firestore, where it actually is (SKU + bin)
+    val knownLocation: String? = null, // If this EPC is known in Firestore, where it actually is (SKU + bin)
+    // The product this tag belongs to, when the EPC is one of ours. Null until
+    // it has been looked up, and stays null for tags not in our inventory —
+    // Cycle Count groups those under "Unknown items".
+    val productName: String? = null
 )
 
 // Tab selection

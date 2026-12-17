@@ -69,10 +69,14 @@ private fun agoText(loadedAtMillis: Long, nowMillis: Long = System.currentTimeMi
 fun HomeDashboard(
     state: DashboardState,
     onRefresh: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Opens the full dashboard. Null leaves the card as a read-only summary. */
+    onOpen: (() -> Unit)? = null
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(1.dp, BorderGray),

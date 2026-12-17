@@ -443,7 +443,8 @@ fun TagScoutNavGraph(
                     onRetailClick = { navController.navigate(Routes.JEWELLERY_MENU) },
                     onCompanySetupClick = { navController.navigate(Routes.COMPANY_SETUP) },
                     onDeviceConfigClick = { navController.navigate(Routes.DEVICE_CONFIG) },
-                    onTagOperationsClick = { navController.navigate(Routes.TAG_OPERATIONS) }
+                    onTagOperationsClick = { navController.navigate(Routes.TAG_OPERATIONS) },
+                    onDashboardClick = { navController.navigate(Routes.WMS_DASHBOARD) }
                 )
 
                 Box(
@@ -1444,8 +1445,8 @@ fun TagScoutNavGraph(
                 onInwardClick = { navController.navigate(Routes.WMS_INWARD) },
                 onEnrollUnitsClick = { navController.navigate(Routes.UNIT_ENROLL) },
                 onUnitDetailsClick = { navController.navigate(Routes.UNIT_DETAIL) },
-                // Pick List is the same screen as under Tag Operations.
-                onPickListClick = { navController.navigate(Routes.PICK_ORDER) },
+                // The same Pick List screen as under Tag Operations.
+                onPickListClick = { navController.navigate(Routes.ORDER_PICKING) },
                 // Dispatch Verification remains a disabled placeholder.
             )
         }

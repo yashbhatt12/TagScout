@@ -274,7 +274,9 @@ private fun SetupPane(
         bar = {
             PrimaryActionButton(
                 label = "Start scanning",
-                enabled = state.setupComplete && state.reader != ReaderMode.FIXED,
+                // Enrollment reads from the desktop pad, so there's nothing to
+                // start until its USB session is up.
+                enabled = state.setupComplete && desktopState is Dr90xState.Ready,
                 onClick = vm::startScanning
             )
         }
@@ -297,8 +299,12 @@ private fun ReaderSection(
     onRetryDesktop: () -> Unit
 ) {
     FormSection("Reader") {
-        // The handheld sled isn't used for enrollment; bulk goes by Excel.
-        ReaderMode.entries.filter { it != ReaderMode.SLED }.forEach { mode ->
+        // Only the desktop pad is offered. The handheld sled isn't used for
+        // enrollment (bulk goes by Excel), and the fixed-reader choice is
+        // hidden until the chamber is actually wired up — offering a mode that
+        // can't scan only confused people. Put ReaderMode.FIXED back in this
+        // filter to bring it back.
+        ReaderMode.entries.filter { it == ReaderMode.DESKTOP }.forEach { mode ->
             ChoiceRow(
                 title = mode.label,
                 subtitle = mode.description,
@@ -328,9 +334,6 @@ private fun ReaderSection(
         }
         if (state.reader == ReaderMode.DESKTOP) {
             DesktopReaderStatus(desktopState, onRetryDesktop)
-        }
-        if (state.reader == ReaderMode.FIXED) {
-            Notice(text = "Chamber connection is coming next. Use the desktop reader for now.")
         }
     }
 }
@@ -420,7 +423,7 @@ private fun LocationSection(state: UnitEnrollmentState, vm: UnitEnrollmentViewMo
         if (state.warehouses.isEmpty()) {
             FormHint(
                 "No ${labels.plural(LabelKey.WAREHOUSE).lowercase()} set up yet. " +
-                        "Add one in Warehouse Management first."
+                        "Add one in Inventory Management first."
             )
         }
         LabeledDropdown(

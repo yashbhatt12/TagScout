@@ -48,7 +48,7 @@ fun WmsMenuScreen(
             .background(LightGray)
     ) {
         AppHeader(
-            title = "Warehouse Management",
+            title = "Inventory Management",
             showBackButton = true,
             onBackClick = onBackClick,
             showMenu = false

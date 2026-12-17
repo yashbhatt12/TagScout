@@ -32,12 +32,14 @@ import com.snainfotech.tagscout.data.config.Feature
 import com.snainfotech.tagscout.ui.components.AppHeader
 import com.snainfotech.tagscout.ui.components.DeviceStatusComponent
 import com.snainfotech.tagscout.ui.components.HomeTile
+import com.snainfotech.tagscout.ui.components.SmallTileGrid
 import com.snainfotech.tagscout.ui.components.TileGrid
 import com.snainfotech.tagscout.ui.components.UpgradeDialog
 import com.snainfotech.tagscout.ui.theme.DarkText
 import com.snainfotech.tagscout.ui.theme.InfoBg
 import com.snainfotech.tagscout.ui.theme.InfoBlue
 import com.snainfotech.tagscout.ui.theme.InfoText
+import com.snainfotech.tagscout.ui.theme.MediumGray
 import com.snainfotech.tagscout.ui.theme.LightGray
 import com.snainfotech.tagscout.ui.theme.WarningBg
 import com.snainfotech.tagscout.ui.theme.WarningOrange
@@ -63,7 +65,8 @@ fun HomeScreen(
     onRetailClick: () -> Unit = {},
     onCompanySetupClick: () -> Unit = {},
     onTagOperationsClick: () -> Unit = {},
-    onDeviceConfigClick: () -> Unit = {}
+    onDeviceConfigClick: () -> Unit = {},
+    onDashboardClick: () -> Unit = {}
 ) {
     // Live company config. Previews can't start Firebase, so they use defaults.
     val config: CompanyConfig = if (LocalInspectionMode.current) {
@@ -132,49 +135,22 @@ fun HomeScreen(
             // The stock figures, loaded once at sign-in and on demand after.
             HomeDashboard(
                 state = dashboard,
-                onRefresh = onRefreshDashboard
+                onRefresh = onRefreshDashboard,
+                // Tapping the figures opens the full dashboard, where the same
+                // stock can be read by product and by location.
+                onOpen = if (config.isEnabled(Feature.WMS)) onDashboardClick else null
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Connect Device and Device Config are never flagged — the app is
-            // useless without them. Every other tile follows settings/config:
-            // enabled -> normal tile, disabled -> "upgrade" tile.
-            //
-            // Two to a row, so about six reach the screen without scrolling.
-            val tiles = buildList {
-                add(
-                    HomeTile(
-                        icon = R.drawable.ic_connect,
-                        title = "Connect Device",
-                        onClick = onConnectDeviceClick
-                    )
-                )
-
-                // Every business type sets up its locations and products here,
-                // so this tile is never feature-gated; it's hidden only for staff.
-                if (canSetUp) {
-                    add(
-                        HomeTile(
-                            icon = R.drawable.ic_config,
-                            title = "Company Set Up",
-                            onClick = onCompanySetupClick
-                        )
-                    )
-                }
-
-                add(
-                    HomeTile(
-                        icon = R.drawable.ic_rfid_tag,
-                        title = "Tag Operations",
-                        available = config.anyTagOperationEnabled(),
-                        onClick = onTagOperationsClick
-                    )
-                )
+            // The day's work comes first, two to a row: the modules people
+            // open all day. Each follows settings/config — enabled draws a
+            // normal tile, disabled the "upgrade" tile.
+            val modules = buildList {
                 add(
                     HomeTile(
                         icon = R.drawable.ic_inventory,
-                        title = "Warehouse Management",
+                        title = "Inventory Management",
                         available = config.isEnabled(Feature.WMS),
                         onClick = onWmsClick
                     )
@@ -191,23 +167,63 @@ fun HomeScreen(
                 )
                 add(
                     HomeTile(
+                        icon = R.drawable.ic_rfid_tag,
+                        title = "Tag Operations",
+                        available = config.anyTagOperationEnabled(),
+                        onClick = onTagOperationsClick
+                    )
+                )
+                add(
+                    HomeTile(
                         icon = R.drawable.ic_shop,
                         title = "Order Supplies",
                         available = config.isEnabled(Feature.SHOP),
                         onClick = onShopClick
                     )
                 )
+            }
+
+            TileGrid(tiles = modules, onUpgrade = { upgradeFor = it })
+
+            // Set-up and hardware: needed now and then, never feature-gated,
+            // so they sit below in smaller tiles. Company Set Up is hidden
+            // from staff, who don't set the company up.
+            val configuration = buildList {
+                add(
+                    HomeTile(
+                        icon = R.drawable.ic_connect,
+                        title = "Connect Device",
+                        onClick = onConnectDeviceClick
+                    )
+                )
+                if (canSetUp) {
+                    add(
+                        HomeTile(
+                            icon = R.drawable.ic_config,
+                            title = "Company Set Up",
+                            onClick = onCompanySetupClick
+                        )
+                    )
+                }
                 add(
                     HomeTile(
                         icon = R.drawable.ic_config,
-                        title = "Device Config",
+                        title = "Device Configuration",
                         enabled = deviceState.isConnected,
                         onClick = onDeviceConfigClick
                     )
                 )
             }
 
-            TileGrid(tiles = tiles, onUpgrade = { upgradeFor = it })
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = "CONFIGURATIONS",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = MediumGray,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+            )
+            SmallTileGrid(tiles = configuration)
         }
     }
 

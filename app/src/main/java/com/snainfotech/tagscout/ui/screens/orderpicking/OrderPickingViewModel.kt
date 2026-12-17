@@ -12,15 +12,22 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * "High dB" / close-proximity threshold, in dBm.
+ * How loud a tag has to be, in dBm, before the pick pauses on it.
  *
- * FakeRfidScanner's simulated RSSI is roughly (-65 + antennaPower * 3) ± 5, so at the
- * default antenna power (5) that's about -55..-45, and at max power (10) about -40..-30.
- * -48 sits near the top of the default-power range and comfortably inside the
- * higher-power range, so a tag genuinely has to be "loud" (close) to trigger a pause —
- * tune this constant if real hardware calibration needs a different cutoff.
+ * Calibrated on a real Bluebird sled: a tag at arm's length reads about -45 to
+ * -55, at two metres about -60 to -70, and the quietest usable reads sit near
+ * -75. -70 lets a picker spot a box from across an aisle (roughly 5-8 feet)
+ * while still ignoring the faintest reads bouncing off the rest of the rack.
+ * Raise it towards -55 to make picking strictly hand-to-box again.
+ *
+ * It was previously -48, which came from FakeRfidScanner's simulated RSSI
+ * (-65 + antennaPower * 3) and not from hardware: on a real sled that meant a
+ * tag was only ever seen at barcode range, whatever the antenna power.
+ *
+ * A sled that sends no RSSI with a read reports 0, which clears any threshold,
+ * so those reads still pick normally.
  */
-private const val HIGH_SIGNAL_RSSI_THRESHOLD = -48
+private const val HIGH_SIGNAL_RSSI_THRESHOLD = -70
 
 class OrderPickingViewModel(
     private val rfidScanner: RfidScanner,

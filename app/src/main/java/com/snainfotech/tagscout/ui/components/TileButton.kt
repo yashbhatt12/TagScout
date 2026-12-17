@@ -151,6 +151,88 @@ data class HomeTile(
     val onClick: () -> Unit
 )
 
+/**
+ * A smaller tile for the set-up shortcuts under the main modules: same card,
+ * three to a row, so they read as secondary without hiding them in a menu.
+ */
+@Composable
+fun SmallTileButton(
+    @DrawableRes icon: Int,
+    title: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .aspectRatio(1.05f)
+            .alpha(if (enabled) 1f else 0.45f)
+            .then(if (enabled) Modifier.clickable { onClick() } else Modifier),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, BorderGray),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Primary.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = icon),
+                    contentDescription = title,
+                    tint = Primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = title,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = DarkText,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+    }
+}
+
+/** The small tiles, three to a row, with gaps keeping the last row aligned. */
+@Composable
+fun SmallTileGrid(
+    tiles: List<HomeTile>,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in tiles.chunked(3)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (tile in row) {
+                    SmallTileButton(
+                        icon = tile.icon,
+                        title = tile.title,
+                        enabled = tile.enabled,
+                        onClick = tile.onClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                repeat(3 - row.size) { Box(modifier = Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
 /** Lays tiles out two to a row, keeping a half-width gap for an odd last one. */
 @Composable
 fun TileGrid(
